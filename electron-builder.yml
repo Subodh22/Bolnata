@@ -1,0 +1,35 @@
+appId: com.bol.app
+productName: BOL
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - "!**/*.map"
+asar: true
+asarUnpack:
+  - "**/node_modules/@fugood/**"
+  - "**/node_modules/uiohook-napi/**"
+  - "**/node_modules/@nut-tree-fork/**"
+  - "**/node_modules/better-sqlite3/**"
+  - "**/node_modules/node-mac-permissions/**"
+extraResources:
+  - from: resources
+    to: resources
+mac:
+  category: public.app-category.productivity
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  # notarize: true   # enable once a Developer ID + notarytool credentials are configured
+  extendInfo:
+    NSMicrophoneUsageDescription: BOL needs the microphone to capture your speech for dictation.
+    LSUIElement: true # menu-bar agent: no Dock icon
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
