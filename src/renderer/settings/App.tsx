@@ -14,6 +14,7 @@ import React, { useEffect, useState } from 'react'
 
 import type { Theme } from '@shared/types'
 import { useSettingsStore } from './store'
+import { api } from './api'
 import { Icon, type IconName } from './icons'
 import { Logo } from './Logo'
 
@@ -70,6 +71,7 @@ function applyTheme(theme: Theme): void {
 
 export function App(): JSX.Element {
   const [active, setActive] = useState<TabId>('general')
+  const [version, setVersion] = useState('v0.1.0')
 
   const loadAll = useSettingsStore((s) => s.loadAll)
   const init = useSettingsStore((s) => s.init)
@@ -81,9 +83,15 @@ export function App(): JSX.Element {
   // Load data + subscribe to live updates once on mount.
   useEffect(() => {
     void loadAll()
+    void api.app.version().then((v) => setVersion(`v${v}`)).catch(() => {})
     const unsub = init()
+    const unsubNav = api.app.onNavigate((tab) => {
+      const lower = tab.toLowerCase() as TabId
+      if (TABS.some((t) => t.id === lower)) setActive(lower)
+    })
     return () => {
       unsub()
+      unsubNav()
     }
   }, [loadAll, init])
 
@@ -101,7 +109,7 @@ export function App(): JSX.Element {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-cream text-stone-900 dark:bg-stone-950 dark:text-stone-100">
-      <Sidebar active={active} onSelect={setActive} />
+      <Sidebar active={active} onSelect={setActive} version={version} />
 
       <main className="flex flex-1 flex-col overflow-hidden">
         {/* Draggable title-bar strip (the window has no native title bar). */}
@@ -124,10 +132,12 @@ export function App(): JSX.Element {
 
 function Sidebar({
   active,
-  onSelect
+  onSelect,
+  version
 }: {
   active: TabId
   onSelect: (id: TabId) => void
+  version: string
 }): JSX.Element {
   return (
     <aside className="flex h-full w-56 shrink-0 select-none flex-col border-r border-cream-200 bg-cream-50 dark:border-stone-800 dark:bg-stone-900">
@@ -176,7 +186,7 @@ function Sidebar({
       </nav>
 
       <div className="border-t border-cream-200 px-5 py-3.5 text-[11px] font-medium leading-tight text-stone-400 dark:border-stone-800/80 dark:text-stone-600">
-        Local-only · v0.1.0
+        Local-only · {version}
       </div>
     </aside>
   )

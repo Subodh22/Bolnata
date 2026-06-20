@@ -56,16 +56,8 @@ function deepMerge<T>(base: T, patch: unknown): T {
   return target as T
 }
 
-/** Deep clone via structuredClone, falling back to JSON for older runtimes. */
 function clone<T>(value: T): T {
-  try {
-    if (typeof structuredClone === 'function') {
-      return structuredClone(value)
-    }
-  } catch {
-    /* fall through to JSON clone */
-  }
-  return JSON.parse(JSON.stringify(value)) as T
+  return structuredClone(value)
 }
 
 export function createSettingsStore(): SettingsStore {

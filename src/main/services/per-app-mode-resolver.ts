@@ -140,13 +140,8 @@ export function createPerAppModeResolver(deps: {
   getRules(): PerAppRule[]
   getDefaultModeId(): string
 }): PerAppModeResolver {
-  // Internal mutable refs, seeded from deps and overridable via setters.
-  let modes: DictationMode[] = safeArray(deps.getModes())
-  let rules: PerAppRule[] = safeArray(deps.getRules())
-  let defaultModeId: string = deps.getDefaultModeId()
-
   function synthesizedDefault(): DictationMode {
-    const id = defaultModeId || 'general'
+    const id = deps.getDefaultModeId() || 'general'
     const model: WhisperModelId = 'base.en'
     return {
       id,
@@ -157,7 +152,7 @@ export function createPerAppModeResolver(deps: {
     }
   }
 
-  function findMode(id: string): DictationMode {
+  function findMode(id: string, modes: DictationMode[]): DictationMode {
     const found = modes.find((m) => m.id === id)
     return found ?? synthesizedDefault()
   }
@@ -172,7 +167,8 @@ export function createPerAppModeResolver(deps: {
         app = { name: '' }
       }
 
-      let modeId = defaultModeId
+      const rules = safeArray(deps.getRules())
+      let modeId = deps.getDefaultModeId()
       try {
         const match = rules.find((r) => ruleMatches(r, app))
         if (match) modeId = match.modeId
@@ -180,7 +176,7 @@ export function createPerAppModeResolver(deps: {
         console.error('[per-app-mode-resolver] rule matching failed:', err)
       }
 
-      return findMode(modeId)
+      return findMode(modeId, safeArray(deps.getModes()))
     },
 
     async getFrontmostApp(): Promise<FrontmostApp> {
@@ -190,18 +186,6 @@ export function createPerAppModeResolver(deps: {
         console.error('[per-app-mode-resolver] getFrontmostApp failed:', err)
         return { name: '' }
       }
-    },
-
-    setRules(next: PerAppRule[]): void {
-      rules = safeArray(next)
-    },
-
-    setModes(next: DictationMode[]): void {
-      modes = safeArray(next)
-    },
-
-    setDefaultModeId(id: string): void {
-      defaultModeId = id
     }
   }
 }

@@ -1,4 +1,5 @@
 import { BrowserWindow } from 'electron'
+import { IPC } from '@shared/ipc-channels'
 import { preloadPath, loadRenderer } from '../util/paths'
 
 let settingsWin: BrowserWindow | null = null
@@ -8,7 +9,7 @@ export function openSettingsWindow(initialTab?: string): BrowserWindow {
   if (settingsWin && !settingsWin.isDestroyed()) {
     settingsWin.show()
     settingsWin.focus()
-    if (initialTab) settingsWin.webContents.send('settings:navigate', initialTab)
+    if (initialTab) settingsWin.webContents.send(IPC.SETTINGS_NAVIGATE, initialTab)
     return settingsWin
   }
 

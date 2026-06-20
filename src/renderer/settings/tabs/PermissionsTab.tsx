@@ -13,6 +13,7 @@ import React from 'react'
 
 import type { PermissionKind, PermissionState, PermissionStatus } from '@shared/types'
 import { useSettingsStore } from '../store'
+import { api } from '../api'
 import { TabHeading } from './GeneralTab'
 
 interface PermissionMeta {
@@ -67,6 +68,7 @@ export function PermissionsTab(): JSX.Element {
   const requestPermission = useSettingsStore((s) => s.requestPermission)
   const openPane = useSettingsStore((s) => s.openPermissionPane)
   const refresh = useSettingsStore((s) => s.refreshPermissions)
+  const onboardingCompleted = useSettingsStore((s) => s.settings?.general.onboardingCompleted ?? true)
 
   return (
     <div className="space-y-6">
@@ -100,6 +102,16 @@ export function PermissionsTab(): JSX.Element {
         Some permissions (especially Accessibility and Input Monitoring) only take effect after
         you quit and relaunch BOL.
       </div>
+
+      {!onboardingCompleted && (
+        <button
+          type="button"
+          onClick={() => void api.app.completeOnboarding()}
+          className="w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white hover:bg-brand/90"
+        >
+          Complete Setup
+        </button>
+      )}
     </div>
   )
 }

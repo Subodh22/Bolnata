@@ -98,7 +98,9 @@ const CHANNELS: string[] = [
   IPC.PERM_REQUEST,
   IPC.PERM_OPEN,
   IPC.APP_TOGGLE_RECORD,
-  IPC.APP_RERUN_ONBOARDING
+  IPC.APP_RERUN_ONBOARDING,
+  IPC.APP_COMPLETE_ONBOARDING,
+  IPC.APP_VERSION
 ]
 
 /** Register all request/response IPC handlers. Returns a disposer. */
@@ -190,6 +192,10 @@ export function registerIpc(deps: IpcDeps): () => void {
   ipcMain.handle(IPC.APP_RERUN_ONBOARDING, () =>
     settings.set({ general: { onboardingCompleted: false } })
   )
+  ipcMain.handle(IPC.APP_COMPLETE_ONBOARDING, () =>
+    settings.set({ general: { onboardingCompleted: true } })
+  )
+  ipcMain.handle(IPC.APP_VERSION, () => app.getVersion())
 
   return () => {
     for (const ch of CHANNELS) ipcMain.removeHandler(ch)

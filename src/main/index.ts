@@ -81,6 +81,15 @@ async function bootstrap(): Promise<void> {
   const recorderWin = createRecorderWindow()
   const hudWin = createHudWindow()
 
+  recorderWin.webContents.on('render-process-gone', (_event, details) => {
+    console.error('[recorder] renderer crashed:', details.reason)
+    if (!recorderWin.isDestroyed()) recorderWin.webContents.reload()
+  })
+  recorderWin.on('unresponsive', () => {
+    console.error('[recorder] renderer unresponsive, reloading')
+    if (!recorderWin.isDestroyed()) recorderWin.webContents.reload()
+  })
+
   const audioRecorder = createAudioRecorder({
     getWebContents: () => (recorderWin.isDestroyed() ? null : recorderWin.webContents)
   })
@@ -206,7 +215,6 @@ async function bootstrap(): Promise<void> {
   // --- first run ------------------------------------------------------
   if (!settings.get().general.onboardingCompleted) {
     openSettingsWindow('Permissions')
-    settings.set({ general: { onboardingCompleted: true } })
   } else if (!modelManager.isInstalled(settings.get().models.defaultModel)) {
     // Default model not downloaded yet — guide the user to the Models tab.
     openSettingsWindow('Models')

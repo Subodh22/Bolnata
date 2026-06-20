@@ -371,9 +371,6 @@ export interface PerAppModeResolver {
   /** Inspects the frontmost app and returns the mode to use right now. */
   resolve(): Promise<DictationMode>
   getFrontmostApp(): Promise<FrontmostApp>
-  setRules(rules: PerAppRule[]): void
-  setModes(modes: DictationMode[]): void
-  setDefaultModeId(id: string): void
 }
 
 export interface TrayController {

@@ -191,11 +191,20 @@ export const api = {
     rerunOnboarding(): Promise<void> {
       return bridge().app.rerunOnboarding()
     },
+    completeOnboarding(): Promise<void> {
+      return bridge().app.completeOnboarding()
+    },
+    version(): Promise<string> {
+      return bridge().app.version()
+    },
     onDictationState(cb: (s: RecorderState) => void): Unsubscribe {
       return subscribe((b) => b.app.onDictationState, cb)
     },
     onTranscript(cb: (e: HistoryEntry) => void): Unsubscribe {
       return subscribe((b) => b.app.onTranscript, cb)
+    },
+    onNavigate(cb: (tab: string) => void): Unsubscribe {
+      return subscribe((b) => b.app.onNavigate, cb)
     }
   }
 } as const

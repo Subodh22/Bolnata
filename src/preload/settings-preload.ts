@@ -75,8 +75,11 @@ const bridge: BOLBridge = {
   app: {
     toggleRecord: () => ipcRenderer.invoke(IPC.APP_TOGGLE_RECORD),
     rerunOnboarding: () => ipcRenderer.invoke(IPC.APP_RERUN_ONBOARDING),
+    completeOnboarding: () => ipcRenderer.invoke(IPC.APP_COMPLETE_ONBOARDING),
+    version: () => ipcRenderer.invoke(IPC.APP_VERSION),
     onDictationState: (cb: (s: RecorderState) => void) => subscribe(IPC.DICTATION_STATE, cb),
-    onTranscript: (cb: (e: HistoryEntry) => void) => subscribe(IPC.DICTATION_TRANSCRIPT, cb)
+    onTranscript: (cb: (e: HistoryEntry) => void) => subscribe(IPC.DICTATION_TRANSCRIPT, cb),
+    onNavigate: (cb: (tab: string) => void) => subscribe(IPC.SETTINGS_NAVIGATE, cb)
   }
 }
 

@@ -94,9 +94,14 @@ export const IPC = {
   DICTATION_STATE: 'dictation:state', // RecorderState
   DICTATION_TRANSCRIPT: 'dictation:transcript', // HistoryEntry
 
+  // --- settings window navigation (main -> renderer) -------------------
+  SETTINGS_NAVIGATE: 'settings:navigate', // main -> renderer  (tabId: string)
+
   // --- app control (renderer -> main, invoke) --------------------------
   APP_TOGGLE_RECORD: 'app:toggleRecord', // () -> void   (UI test trigger)
-  APP_RERUN_ONBOARDING: 'app:rerunOnboarding' // () -> void
+  APP_RERUN_ONBOARDING: 'app:rerunOnboarding', // () -> void
+  APP_COMPLETE_ONBOARDING: 'app:completeOnboarding', // () -> void
+  APP_VERSION: 'app:version' // () -> string
 } as const
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC]
@@ -178,8 +183,11 @@ export interface BOLBridge {
   app: {
     toggleRecord(): Promise<void>
     rerunOnboarding(): Promise<void>
+    completeOnboarding(): Promise<void>
+    version(): Promise<string>
     onDictationState(cb: (s: RecorderState) => void): () => void
     onTranscript(cb: (e: HistoryEntry) => void): () => void
+    onNavigate(cb: (tab: string) => void): () => void
   }
 }
 
