@@ -400,6 +400,7 @@ export function createHotkeyManager(): HotkeyManager {
 
   function pause(): void {
     paused = true
+    toggleActive = false
   }
 
   function resume(): void {
@@ -418,13 +419,7 @@ export function createHotkeyManager(): HotkeyManager {
     } catch (err) {
       console.error('[hotkey-manager] error stopping hook on dispose:', err)
     }
-    try {
-      globalShortcut.unregisterAll()
-    } catch (err) {
-      console.error('[hotkey-manager] globalShortcut.unregisterAll failed:', err)
-    }
-    toggleRegistered = false
-    registeredToggleAccel = null
+    unregisterToggle()
     listeners['ptt:start'].clear()
     listeners['ptt:stop'].clear()
     listeners.cancel.clear()

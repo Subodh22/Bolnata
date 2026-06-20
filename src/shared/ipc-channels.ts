@@ -193,9 +193,9 @@ export interface BOLBridge {
 
 /** Bridge exposed to the hidden recorder window by recorder-preload.ts. */
 export interface RecorderBridge {
-  onStart(cb: (opts: AudioCaptureOptions) => void): void
-  onStop(cb: () => void): void
-  onCancel(cb: () => void): void
+  onStart(cb: (opts: AudioCaptureOptions) => void): () => void
+  onStop(cb: () => void): () => void
+  onCancel(cb: () => void): () => void
   sendReady(): void
   sendWav(audio: RecordedAudio): void
   sendLevel(rms: number): void

@@ -151,6 +151,12 @@ export function createDictationController(deps: DictationControllerDeps): Dictat
     modeReady = (async () => {
       try {
         currentMode = await resolver.resolve()
+        // Cache the frontmost app so stop() doesn't need to shell out again.
+        try {
+          currentFrontApp = await resolver.getFrontmostApp()
+        } catch {
+          currentFrontApp = null
+        }
       } catch {
         currentMode = fallbackMode()
       }
@@ -158,8 +164,14 @@ export function createDictationController(deps: DictationControllerDeps): Dictat
     })()
   }
 
+  let currentFrontApp: FrontmostApp | null = null
+
   async function stop(): Promise<void> {
     if (!recording) return
+    if (busy) {
+      console.warn('[dictation-controller] stop() called while busy — ignoring')
+      return
+    }
     recording = false
 
     // The mode is resolved in the background during start(); make sure that has
@@ -214,12 +226,7 @@ export function createDictationController(deps: DictationControllerDeps): Dictat
       onHud({ state: 'transcribing', text })
 
       const s = settings.get()
-      let front: FrontmostApp = { name: '' }
-      try {
-        front = await resolver.getFrontmostApp()
-      } catch {
-        /* ignore */
-      }
+      const front: FrontmostApp = currentFrontApp ?? { name: '' }
 
       if (s.history.enabled && !s.history.excludedApps.includes(front.name)) {
         const wordCount = text.split(/\s+/).filter(Boolean).length
@@ -246,12 +253,14 @@ export function createDictationController(deps: DictationControllerDeps): Dictat
       resetSoon()
     } finally {
       busy = false
+      currentFrontApp = null
     }
   }
 
   function cancel(): void {
     if (!recording) return
     recording = false
+    currentFrontApp = null
     recorder.cancel()
     setState('idle')
   }

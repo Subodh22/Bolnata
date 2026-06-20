@@ -5,13 +5,19 @@ import type { AudioCaptureOptions, RecordedAudio } from '@shared/types'
 
 const bridge: RecorderBridge = {
   onStart(cb: (opts: AudioCaptureOptions) => void) {
-    ipcRenderer.on(IPC.REC_START, (_e, opts: AudioCaptureOptions) => cb(opts))
+    const handler = (_e: Electron.IpcRendererEvent, opts: AudioCaptureOptions): void => cb(opts)
+    ipcRenderer.on(IPC.REC_START, handler)
+    return () => { ipcRenderer.removeListener(IPC.REC_START, handler) }
   },
   onStop(cb: () => void) {
-    ipcRenderer.on(IPC.REC_STOP, () => cb())
+    const handler = (): void => cb()
+    ipcRenderer.on(IPC.REC_STOP, handler)
+    return () => { ipcRenderer.removeListener(IPC.REC_STOP, handler) }
   },
   onCancel(cb: () => void) {
-    ipcRenderer.on(IPC.REC_CANCEL, () => cb())
+    const handler = (): void => cb()
+    ipcRenderer.on(IPC.REC_CANCEL, handler)
+    return () => { ipcRenderer.removeListener(IPC.REC_CANCEL, handler) }
   },
   sendReady() {
     ipcRenderer.send(IPC.REC_READY)

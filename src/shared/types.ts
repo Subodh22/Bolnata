@@ -311,6 +311,7 @@ export interface AudioRecorder {
   isRecording(): boolean
   onLevel(cb: (rms: number) => void): Unsubscribe
   onError(cb: (message: string) => void): Unsubscribe
+  dispose(): void
 }
 
 export interface TranscriptionService {
@@ -394,6 +395,7 @@ export interface ModelManager {
   catalog(): WhisperModelInfo[]
   installed(): InstalledModel[]
   isInstalled(id: WhisperModelId): boolean
+  assertInstalled(id: WhisperModelId): void
   getModelPath(id: WhisperModelId): string | null
   download(id: WhisperModelId, onProgress: (p: ModelDownloadProgress) => void): Promise<InstalledModel>
   delete(id: WhisperModelId): void

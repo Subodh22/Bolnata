@@ -53,22 +53,57 @@ export function createDictionaryStore(): DictionaryStore {
     defaults: { dictionary: [], snippets: [] }
   })
 
+  // --- In-memory caches (invalidated on writes) ---
+  let cachedEntries: DictionaryEntry[] | null = null
+  let cachedSnippets: Snippet[] | null = null
+  /** Pre-compiled replacement regexes keyed by lowercase misspelling. */
+  let compiledReplacements: Array<{ regex: RegExp; term: string }> | null = null
+
   function readEntries(): DictionaryEntry[] {
+    if (cachedEntries) return cachedEntries
     const raw = store.get(DICT_KEY)
-    return Array.isArray(raw) ? raw : []
+    cachedEntries = Array.isArray(raw) ? raw : []
+    return cachedEntries
   }
 
   function writeEntries(entries: DictionaryEntry[]): void {
     store.set(DICT_KEY, entries)
+    cachedEntries = entries
+    compiledReplacements = null // invalidate compiled regexes
   }
 
   function readSnippets(): Snippet[] {
+    if (cachedSnippets) return cachedSnippets
     const raw = store.get(SNIPPET_KEY)
-    return Array.isArray(raw) ? raw : []
+    cachedSnippets = Array.isArray(raw) ? raw : []
+    return cachedSnippets
   }
 
   function writeSnippets(snippets: Snippet[]): void {
     store.set(SNIPPET_KEY, snippets)
+    cachedSnippets = snippets
+  }
+
+  /** Build compiled replacement list from current entries (cached). */
+  function getCompiledReplacements(): Array<{ regex: RegExp; term: string }> {
+    if (compiledReplacements) return compiledReplacements
+    const entries = readEntries()
+    const result: Array<{ regex: RegExp; term: string }> = []
+    const seen = new Set<string>()
+    for (const entry of entries) {
+      const misspelling = entry.misspelling?.trim()
+      if (!misspelling || !entry.term) continue
+      const dedupeKey = misspelling.toLowerCase()
+      if (seen.has(dedupeKey)) continue
+      seen.add(dedupeKey)
+      try {
+        result.push({ regex: wholeWordRegex(misspelling), term: entry.term })
+      } catch (err) {
+        console.error('[dictionary-store] failed to compile regex for', misspelling, err)
+      }
+    }
+    compiledReplacements = result
+    return compiledReplacements
   }
 
   /* ---------------- dictionary entries ---------------- */
@@ -104,23 +139,13 @@ export function createDictionaryStore(): DictionaryStore {
   function applyReplacements(text: string): string {
     if (!text) return text
     let out = text
-    const seen = new Set<string>()
-
-    for (const entry of readEntries()) {
-      const misspelling = entry.misspelling?.trim()
-      if (!misspelling || !entry.term) continue
-      // one rule per word: first match wins, skip duplicate misspellings
-      const dedupeKey = misspelling.toLowerCase()
-      if (seen.has(dedupeKey)) continue
-      seen.add(dedupeKey)
-
+    for (const { regex, term } of getCompiledReplacements()) {
       try {
-        out = out.replace(wholeWordRegex(misspelling), entry.term)
+        out = out.replace(regex, term)
       } catch (err) {
-        console.error('[dictionary-store] replacement failed for', misspelling, err)
+        console.error('[dictionary-store] replacement failed:', err)
       }
     }
-
     return out
   }
 

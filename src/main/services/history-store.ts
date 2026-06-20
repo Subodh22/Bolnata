@@ -151,14 +151,11 @@ function loadBetterSqlite3(): SqliteConstructor | null {
   }
 }
 
-/** Probe whether the compiled SQLite supports FTS5. */
+/** Probe whether the compiled SQLite supports FTS5 (read-only check). */
 function detectFts5(db: SqliteDatabase): boolean {
   try {
-    db.exec(
-      'CREATE VIRTUAL TABLE IF NOT EXISTS __fts5_probe USING fts5(content);'
-    )
-    db.exec('DROP TABLE IF EXISTS __fts5_probe;')
-    return true
+    const rows = db.pragma('compile_options') as Array<{ compile_option: string }>
+    return rows.some((r) => r.compile_option === 'ENABLE_FTS5')
   } catch {
     return false
   }

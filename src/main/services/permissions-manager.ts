@@ -25,7 +25,7 @@ import type {
 const isMac = process.platform === 'darwin'
 const isWin = process.platform === 'win32'
 
-const POLL_INTERVAL_MS = 2000
+const POLL_INTERVAL_MS = 5000
 
 /* ------------------------------------------------------------------ *\
    node-mac-permissions (optional) lazy loader

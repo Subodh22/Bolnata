@@ -211,10 +211,15 @@ export function createModelManager(deps: { modelsDir: string }): ModelManager {
     })
   }
 
+  /** In-flight downloads keyed by model id — prevents concurrent writes to the same .part file. */
+  const downloading = new Map<WhisperModelId, Promise<InstalledModel>>()
+
   async function download(
     id: WhisperModelId,
     onProgress: (p: ModelDownloadProgress) => void
   ): Promise<InstalledModel> {
+    const existing = downloading.get(id)
+    if (existing) return existing
     const info = MODEL_CATALOG.find((m) => m.id === id)
     if (!info) {
       const error = `Unknown model id: ${id}`
@@ -222,92 +227,108 @@ export function createModelManager(deps: { modelsDir: string }): ModelManager {
       throw new Error(error)
     }
 
-    await ensureDir()
+    const doDownload = (async (): Promise<InstalledModel> => {
+      await ensureDir()
 
-    const finalPath = pathFor(id)
-    const partPath = `${finalPath}.part`
+      const finalPath = pathFor(id)
+      const partPath = `${finalPath}.part`
 
-    // Already installed? Report done immediately.
-    if (isInstalled(id)) {
+      // Already installed? Report done immediately.
+      if (isInstalled(id)) {
+        try {
+          const st = await stat(finalPath)
+          onProgress({ id, receivedBytes: st.size, totalBytes: st.size, done: true })
+          return { id, path: finalPath, sizeBytes: st.size }
+        } catch {
+          /* fall through and re-download */
+        }
+      }
+
+      // Remove a stale .part file so we always start fresh.
+      try {
+        if (existsSync(partPath)) await unlink(partPath)
+      } catch {
+        /* ignore */
+      }
+
+      // Throttle progress emissions to avoid flooding IPC.
+      let lastEmit = 0
+      const emit = (received: number, total: number): void => {
+        const now = Date.now()
+        if (now - lastEmit < 120) return
+        lastEmit = now
+        onProgress({ id, receivedBytes: received, totalBytes: total, done: false })
+      }
+
+      onProgress({ id, receivedBytes: 0, totalBytes: 0, done: false })
+
+      let result: { received: number; total: number }
+      try {
+        result = await downloadToFile(info.url, partPath, emit)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        try {
+          if (existsSync(partPath)) await unlink(partPath)
+        } catch {
+          /* ignore */
+        }
+        onProgress({ id, receivedBytes: 0, totalBytes: 0, done: true, error: message })
+        throw new Error(`Failed to download model "${id}": ${message}`)
+      }
+
+      // Atomically move the completed .part into place.
+      try {
+        await rename(partPath, finalPath)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        try {
+          if (existsSync(partPath)) await unlink(partPath)
+        } catch {
+          /* ignore */
+        }
+        onProgress({
+          id,
+          receivedBytes: result.received,
+          totalBytes: result.total,
+          done: true,
+          error: message
+        })
+        throw new Error(`Failed to finalize model "${id}": ${message}`)
+      }
+
+      let sizeBytes = result.received
       try {
         const st = await stat(finalPath)
-        onProgress({ id, receivedBytes: st.size, totalBytes: st.size, done: true })
-        return { id, path: finalPath, sizeBytes: st.size }
+        sizeBytes = st.size
       } catch {
-        /* fall through and re-download */
+        /* keep streamed byte count */
       }
-    }
 
-    // Remove a stale .part file so we always start fresh.
+      const totalBytes = result.total > 0 ? result.total : sizeBytes
+      onProgress({ id, receivedBytes: sizeBytes, totalBytes, done: true })
+
+      return { id, path: finalPath, sizeBytes }
+    })()
+
+    downloading.set(id, doDownload)
     try {
-      if (existsSync(partPath)) await unlink(partPath)
-    } catch {
-      /* ignore */
+      return await doDownload
+    } finally {
+      downloading.delete(id)
     }
+  }
 
-    // Throttle progress emissions to avoid flooding IPC.
-    let lastEmit = 0
-    const emit = (received: number, total: number): void => {
-      const now = Date.now()
-      if (now - lastEmit < 120) return
-      lastEmit = now
-      onProgress({ id, receivedBytes: received, totalBytes: total, done: false })
+  function assertInstalled(id: WhisperModelId): void {
+    if (!isInstalled(id)) {
+      throw new Error(`Model not installed: ${id}`)
     }
-
-    onProgress({ id, receivedBytes: 0, totalBytes: 0, done: false })
-
-    let result: { received: number; total: number }
-    try {
-      result = await downloadToFile(info.url, partPath, emit)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      try {
-        if (existsSync(partPath)) await unlink(partPath)
-      } catch {
-        /* ignore */
-      }
-      onProgress({ id, receivedBytes: 0, totalBytes: 0, done: true, error: message })
-      throw new Error(`Failed to download model "${id}": ${message}`)
-    }
-
-    // Atomically move the completed .part into place.
-    try {
-      await rename(partPath, finalPath)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      try {
-        if (existsSync(partPath)) await unlink(partPath)
-      } catch {
-        /* ignore */
-      }
-      onProgress({
-        id,
-        receivedBytes: result.received,
-        totalBytes: result.total,
-        done: true,
-        error: message
-      })
-      throw new Error(`Failed to finalize model "${id}": ${message}`)
-    }
-
-    let sizeBytes = result.received
-    try {
-      const st = await stat(finalPath)
-      sizeBytes = st.size
-    } catch {
-      /* keep streamed byte count */
-    }
-
-    const totalBytes = result.total > 0 ? result.total : sizeBytes
-    onProgress({ id, receivedBytes: sizeBytes, totalBytes, done: true })
-
-    return { id, path: finalPath, sizeBytes }
   }
 
   return {
     catalog,
     installed,
     isInstalled,
+    assertInstalled,
     getModelPath,
     download,
     delete: deleteModel

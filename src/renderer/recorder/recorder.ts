@@ -302,6 +302,10 @@ async function startCapture(opts: AudioCaptureOptions): Promise<void> {
       }
     }
 
+    workletNode.onprocessorerror = (e) => {
+      console.error('PCM worklet error:', e)
+    }
+
     // Connect mic -> worklet ONLY (no destination, so we never echo to speakers).
     source.connect(workletNode)
 

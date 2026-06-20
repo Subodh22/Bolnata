@@ -115,6 +115,13 @@ export function createAudioRecorder(deps: AudioRecorderDeps): AudioRecorder {
       recording = false
       return Promise.reject(new Error('Recorder window is not available'))
     }
+    // Safety cap: if waiters have piled up without resolution, reject stale ones.
+    if (wavWaiters.length > 2) {
+      while (wavWaiters.length > 0) {
+        const stale = wavWaiters.shift()
+        stale?.reject(new Error('Stale wav waiter cleared'))
+      }
+    }
     const promise = new Promise<RecordedAudio>((resolve, reject) => {
       wavWaiters.push({ resolve, reject })
     })
@@ -153,12 +160,26 @@ export function createAudioRecorder(deps: AudioRecorderDeps): AudioRecorder {
     }
   }
 
+  function dispose(): void {
+    ipcMain.removeListener(IPC.REC_READY, onReady)
+    ipcMain.removeListener(IPC.REC_WAV, onWav)
+    ipcMain.removeListener(IPC.REC_LEVEL, onLevel)
+    ipcMain.removeListener(IPC.REC_ERROR, onRecError)
+    while (wavWaiters.length > 0) {
+      const waiter = wavWaiters.shift()
+      waiter?.reject(new Error('AudioRecorder disposed'))
+    }
+    levelSubscribers.clear()
+    errorSubscribers.clear()
+  }
+
   return {
     start,
     stop,
     cancel,
     isRecording,
     onLevel: onLevelSub,
-    onError: onErrorSub
+    onError: onErrorSub,
+    dispose
   }
 }
