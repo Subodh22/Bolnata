@@ -10,7 +10,7 @@
  *      pattern) to a mode. The whole rule list is persisted via setRules.
  */
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import type {
   DictationMode,
@@ -83,7 +83,11 @@ function ModeRow({
   onDelete: () => void
 }): JSX.Element {
   const [draft, setDraft] = useState<DictationMode>(mode)
-  const dirty = JSON.stringify(draft) !== JSON.stringify(mode)
+  const dirty =
+    draft.name !== mode.name ||
+    draft.model !== mode.model ||
+    draft.language !== mode.language ||
+    draft.insertStrategy !== mode.insertStrategy
 
   return (
     <div className="grid grid-cols-12 items-center gap-2 rounded-lg border border-stone-200 p-2 dark:border-stone-800">
@@ -316,15 +320,32 @@ function LabeledInput({
   placeholder?: string
   onChange: (v: string) => void
 }): JSX.Element {
+  const [local, setLocal] = useState(value)
+
+  useEffect(() => {
+    setLocal(value)
+  }, [value])
+
+  function commit(): void {
+    if (local !== value) onChange(local)
+  }
+
   return (
     <label className="block space-y-1">
       <span className="block text-xs font-medium text-stone-500 dark:text-stone-400">{label}</span>
       <input
         type="text"
         className={`${inputClass} w-full`}
-        value={value}
+        value={local}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => setLocal(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            commit()
+          }
+        }}
       />
     </label>
   )

@@ -57,10 +57,14 @@ export function HistoryTab(): JSX.Element {
     }
   }
 
+  const [confirmingClear, setConfirmingClear] = useState(false)
+
   function confirmClear(): void {
-    if (typeof window !== 'undefined' && !window.confirm('Delete all dictation history?')) {
-      return
-    }
+    setConfirmingClear(true)
+  }
+
+  function handleConfirmYes(): void {
+    setConfirmingClear(false)
     void clearHistory()
   }
 
@@ -68,14 +72,34 @@ export function HistoryTab(): JSX.Element {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <TabHeading title="History" subtitle="Your past dictations, stored locally." />
-        <button
-          type="button"
-          onClick={confirmClear}
-          disabled={history.length === 0}
-          className="mt-1 shrink-0 rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-40 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
-        >
-          Clear all
-        </button>
+        {confirmingClear ? (
+          <div className="mt-1 flex shrink-0 items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs dark:border-red-900/50 dark:bg-red-950/40">
+            <span className="font-medium text-red-600 dark:text-red-400">Are you sure?</span>
+            <button
+              type="button"
+              onClick={handleConfirmYes}
+              className="font-medium text-red-700 underline hover:text-red-900 dark:text-red-300 dark:hover:text-red-100"
+            >
+              Yes
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingClear(false)}
+              className="font-medium text-stone-600 underline hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={confirmClear}
+            disabled={history.length === 0}
+            className="mt-1 shrink-0 rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-40 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
+          >
+            Clear all
+          </button>
+        )}
       </div>
 
       <input
@@ -148,7 +172,7 @@ function HistoryRow({
         {entry.text}
       </p>
 
-      <div className="mt-2 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="mt-2 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <RowButton onClick={handleCopy}>{copied ? 'Copied' : 'Copy'}</RowButton>
         <RowButton onClick={onReinsert}>Re-insert</RowButton>
         <RowButton onClick={onDelete} danger>

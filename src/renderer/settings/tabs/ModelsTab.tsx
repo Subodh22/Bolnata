@@ -46,11 +46,11 @@ export function ModelsTab(): JSX.Element {
         <table className="w-full text-left text-sm">
           <thead className="bg-stone-50 text-xs uppercase tracking-wider text-stone-500 dark:bg-stone-900 dark:text-stone-400">
             <tr>
-              <th className="px-4 py-3 font-medium">Model</th>
-              <th className="px-4 py-3 font-medium">Size</th>
-              <th className="px-4 py-3 font-medium">Speed</th>
-              <th className="px-4 py-3 font-medium">Accuracy</th>
-              <th className="px-4 py-3 text-right font-medium">Actions</th>
+              <th scope="col" className="px-4 py-3 font-medium">Model</th>
+              <th scope="col" className="px-4 py-3 font-medium">Size</th>
+              <th scope="col" className="px-4 py-3 font-medium">Speed</th>
+              <th scope="col" className="px-4 py-3 font-medium">Accuracy</th>
+              <th scope="col" className="px-4 py-3 text-right font-medium">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
@@ -161,7 +161,8 @@ function ModelRow({
             <button
               type="button"
               onClick={onDownload}
-              className="rounded-md bg-brand px-3 py-1 text-xs font-medium text-white hover:bg-brand/90"
+              disabled={downloading}
+              className="rounded-md bg-brand px-3 py-1 text-xs font-medium text-white hover:bg-brand/90 disabled:opacity-50"
             >
               {failed ? 'Retry' : 'Download'}
             </button>

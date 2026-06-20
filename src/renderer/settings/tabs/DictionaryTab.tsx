@@ -11,7 +11,7 @@
  * dictionary uses `update`, snippets use `upsert` (so ids are preserved).
  */
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import type { DictionaryEntry, Snippet } from '@shared/types'
 import { useSettingsStore } from '../store'
@@ -130,6 +130,14 @@ function DictionaryRow({
 }): JSX.Element {
   const [term, setTerm] = useState(entry.term)
   const [misspelling, setMisspelling] = useState(entry.misspelling ?? '')
+
+  useEffect(() => {
+    setTerm(entry.term)
+  }, [entry.term])
+
+  useEffect(() => {
+    setMisspelling(entry.misspelling ?? '')
+  }, [entry.misspelling])
 
   function commitTerm(): void {
     const t = term.trim()

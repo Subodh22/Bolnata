@@ -37,19 +37,24 @@ export function Hud(): JSX.Element {
     }
   }, [])
 
+  let content: JSX.Element
   switch (hud.state) {
     case 'listening':
-      return <ListeningHud level={hud.level ?? 0} />
+      content = <ListeningHud level={hud.level ?? 0} />
+      break
     case 'transcribing':
-      return <TranscribingHud />
+      content = <TranscribingHud />
+      break
     case 'error':
-      return <ErrorHud message={hud.message} />
+      content = <ErrorHud message={hud.message} />
+      break
     case 'paused':
     case 'idle':
     default:
-      // Render nothing when idle/paused — the overlay window stays empty.
-      return <></>
+      content = <></>
   }
+
+  return <div role="status" aria-live="polite">{content}</div>
 }
 
 /** Pulsing mic dot + a level bar driven by the input RMS (0..1). */

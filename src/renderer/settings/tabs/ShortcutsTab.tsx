@@ -8,7 +8,7 @@
  * key codes — so we keep these as plain inputs with hints.
  */
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import type { HotkeyMode } from '@shared/types'
 import { useSettingsStore } from '../store'
@@ -16,11 +16,87 @@ import { TabHeading, Section, FieldRow, inputClass } from './GeneralTab'
 
 const PTT_HINTS = ['F8', 'F9', 'RightSuper', 'RightAlt', 'RightControl', 'Space']
 
+/** Known valid key names for hotkey fields. */
+const VALID_KEY_NAMES = new Set([
+  'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12',
+  'F13', 'F14', 'F15', 'F16', 'F17', 'F18', 'F19', 'F20',
+  'Space', 'Escape', 'Tab', 'Backspace', 'Delete', 'Enter', 'Return',
+  'RightAlt', 'LeftAlt', 'RightControl', 'LeftControl',
+  'RightShift', 'LeftShift', 'RightSuper', 'LeftSuper',
+  'RightCommand', 'LeftCommand', 'RightMeta', 'LeftMeta'
+])
+
+function isValidKeyName(name: string): boolean {
+  if (!name.trim()) return true // empty is fine (will use default)
+  return VALID_KEY_NAMES.has(name.trim())
+}
+
+function isValidAccelerator(accel: string): boolean {
+  if (!accel.trim()) return true
+  // Electron accelerators: modifier+key combos separated by +
+  const parts = accel.trim().split('+')
+  return parts.length > 0 && parts.every((p) => p.trim().length > 0)
+}
+
+function HotkeyInput({
+  value,
+  placeholder,
+  className,
+  validate,
+  onCommit
+}: {
+  value: string
+  placeholder: string
+  className: string
+  validate: (v: string) => boolean
+  onCommit: (v: string) => void
+}): JSX.Element {
+  const [local, setLocal] = useState(value)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLocal(value)
+    setError(null)
+  }, [value])
+
+  function commit(): void {
+    if (!validate(local)) {
+      setError('Invalid key name')
+      return
+    }
+    setError(null)
+    if (local !== value) {
+      onCommit(local)
+    }
+  }
+
+  return (
+    <div>
+      <input
+        type="text"
+        className={className}
+        value={local}
+        placeholder={placeholder}
+        onChange={(e) => {
+          setLocal(e.target.value)
+          setError(null)
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            commit()
+          }
+        }}
+      />
+      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+    </div>
+  )
+}
+
 export function ShortcutsTab(): JSX.Element {
   const settings = useSettingsStore((s) => s.settings)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
-  // Raw text for the type-sites field; null = mirror the persisted value. Held
-  // locally so commas survive while typing; committed (split) on blur.
   const [typeSitesRaw, setTypeSitesRaw] = useState<string | null>(null)
 
   if (!settings) {
@@ -66,12 +142,12 @@ export function ShortcutsTab(): JSX.Element {
           label="Push-to-talk key"
           description={`Held to record. e.g. ${PTT_HINTS.join(', ')}`}
         >
-          <input
-            type="text"
-            className={`${inputClass} w-48`}
+          <HotkeyInput
             value={h.pttKey}
             placeholder="F8"
-            onChange={(e) => void updateSettings({ hotkeys: { pttKey: e.target.value } })}
+            className={`${inputClass} w-48`}
+            validate={isValidKeyName}
+            onCommit={(v) => void updateSettings({ hotkeys: { pttKey: v } })}
           />
         </FieldRow>
 
@@ -79,24 +155,22 @@ export function ShortcutsTab(): JSX.Element {
           label="Toggle accelerator"
           description="Electron accelerator, e.g. CommandOrControl+Shift+D"
         >
-          <input
-            type="text"
-            className={`${inputClass} w-64`}
+          <HotkeyInput
             value={h.toggleAccelerator}
             placeholder="CommandOrControl+Shift+D"
-            onChange={(e) =>
-              void updateSettings({ hotkeys: { toggleAccelerator: e.target.value } })
-            }
+            className={`${inputClass} w-64`}
+            validate={isValidAccelerator}
+            onCommit={(v) => void updateSettings({ hotkeys: { toggleAccelerator: v } })}
           />
         </FieldRow>
 
         <FieldRow label="Cancel key" description="Discards an in-progress dictation, e.g. Escape">
-          <input
-            type="text"
-            className={`${inputClass} w-48`}
+          <HotkeyInput
             value={h.cancelKey}
             placeholder="Escape"
-            onChange={(e) => void updateSettings({ hotkeys: { cancelKey: e.target.value } })}
+            className={`${inputClass} w-48`}
+            validate={isValidKeyName}
+            onCommit={(v) => void updateSettings({ hotkeys: { cancelKey: v } })}
           />
         </FieldRow>
       </Section>
@@ -119,7 +193,7 @@ export function ShortcutsTab(): JSX.Element {
 
       <p className="text-xs text-stone-500 dark:text-stone-400">
         The push-to-talk and cancel keys require the global key hook (Accessibility / Input
-        Monitoring). The toggle accelerator always works. Sites listed under “Text insertion” are
+        Monitoring). The toggle accelerator always works. Sites listed under "Text insertion" are
         typed character-by-character instead of pasted.
       </p>
     </div>

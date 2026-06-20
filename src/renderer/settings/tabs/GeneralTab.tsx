@@ -174,19 +174,26 @@ export function Section({
   )
 }
 
+let fieldRowCounter = 0
+
 export function FieldRow({
   label,
   description,
-  children
+  children,
+  labelId: externalLabelId
 }: {
   label: string
   description?: string
   children: React.ReactNode
+  labelId?: string
 }): JSX.Element {
+  const [autoId] = React.useState(() => externalLabelId ?? `field-label-${++fieldRowCounter}`)
+  const labelId = externalLabelId ?? autoId
+
   return (
     <div className="flex items-center justify-between gap-6">
       <div className="min-w-0">
-        <div className="text-sm font-medium">{label}</div>
+        <label id={labelId} className="text-sm font-medium">{label}</label>
         {description && (
           <div className="text-xs text-stone-500 dark:text-stone-400">{description}</div>
         )}
@@ -195,6 +202,8 @@ export function FieldRow({
     </div>
   )
 }
+
+let toggleRowCounter = 0
 
 export function ToggleRow({
   label,
@@ -207,28 +216,34 @@ export function ToggleRow({
   checked: boolean
   onChange: (v: boolean) => void
 }): JSX.Element {
+  const [labelId] = React.useState(() => `toggle-label-${++toggleRowCounter}`)
+
   return (
-    <FieldRow label={label} description={description}>
-      <Toggle checked={checked} onChange={onChange} />
+    <FieldRow label={label} description={description} labelId={labelId}>
+      <Toggle checked={checked} onChange={onChange} labelledBy={labelId} />
     </FieldRow>
   )
 }
 
 export function Toggle({
   checked,
-  onChange
+  onChange,
+  labelledBy
 }: {
   checked: boolean
   onChange: (v: boolean) => void
+  labelledBy?: string
 }): JSX.Element {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-labelledby={labelledBy}
       onClick={() => onChange(!checked)}
       className={[
         'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
+        'focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2',
         checked ? 'bg-brand' : 'bg-stone-300 dark:bg-stone-700'
       ].join(' ')}
     >

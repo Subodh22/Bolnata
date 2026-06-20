@@ -10,7 +10,7 @@
  * No Node / Electron imports — DOM + the store/api only.
  */
 
-import React, { useEffect, useState } from 'react'
+import React, { Component, useEffect, useState } from 'react'
 
 import type { Theme } from '@shared/types'
 import { useSettingsStore } from './store'
@@ -122,7 +122,9 @@ export function App(): JSX.Element {
             {loading && (
               <div className="mb-4 text-xs font-medium text-stone-400">Loading…</div>
             )}
-            <TabContent active={active} />
+            <ErrorBoundary>
+              <TabContent active={active} />
+            </ErrorBoundary>
           </div>
         </div>
       </main>
@@ -214,6 +216,43 @@ function TabContent({ active }: { active: TabId }): JSX.Element {
       return <AccountTab />
     default:
       return <GeneralTab />
+  }
+}
+
+class ErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props)
+    this.state = { error: null }
+  }
+
+  static getDerivedStateFromError(error: Error): { error: Error } {
+    return { error }
+  }
+
+  render(): React.ReactNode {
+    if (this.state.error) {
+      return (
+        <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
+          <h2 className="text-lg font-semibold text-red-600 dark:text-red-400">
+            Something went wrong
+          </h2>
+          <p className="max-w-md text-sm text-stone-600 dark:text-stone-400">
+            {this.state.error.message}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90"
+          >
+            Reload
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
   }
 }
 

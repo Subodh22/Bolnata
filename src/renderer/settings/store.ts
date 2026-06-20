@@ -156,7 +156,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         modes,
         rules,
         history,
-        loading: false
+        loading: false,
+        initialized: true
       })
     } catch (err) {
       console.error('[settings/store] loadAll failed', err)
