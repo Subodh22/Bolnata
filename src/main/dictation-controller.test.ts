@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { pickInsertStrategy } from './dictation-controller'
+import { pickInsertStrategy, wavRms } from './dictation-controller'
 
 const CLAUDE = 'https://claude.ai/chat/abc-123'
 const GMAIL = 'https://mail.google.com/mail/u/0/#inbox'
@@ -36,5 +36,43 @@ describe('pickInsertStrategy', () => {
 
   it('honours additional user-supplied patterns', () => {
     expect(pickInsertStrategy('paste', 'https://app.example.com', ['example.com'])).toBe('type')
+  })
+})
+
+/** Build a minimal 16-bit PCM mono WAV buffer filled with a constant sample value. */
+function makeWav(sampleValue: number, sampleCount: number): ArrayBuffer {
+  const buf = new ArrayBuffer(44 + sampleCount * 2)
+  const view = new DataView(buf)
+  for (let i = 0; i < sampleCount; i++) {
+    view.setInt16(44 + i * 2, sampleValue, true)
+  }
+  return buf
+}
+
+describe('wavRms', () => {
+  it('returns 0 for a header-only WAV', () => {
+    expect(wavRms(new ArrayBuffer(44))).toBe(0)
+  })
+
+  it('returns 0 for all-zero (digital silence) samples', () => {
+    expect(wavRms(makeWav(0, 1000))).toBe(0)
+  })
+
+  it('returns ~1 for full-scale samples', () => {
+    const rms = wavRms(makeWav(32767, 1000))
+    expect(rms).toBeGreaterThan(0.99)
+    expect(rms).toBeLessThanOrEqual(1)
+  })
+
+  it('returns a low value for near-silent samples', () => {
+    // Sample value of 10 out of 32768 => ~0.0003 RMS, well below threshold
+    const rms = wavRms(makeWav(10, 1000))
+    expect(rms).toBeLessThan(0.0015)
+  })
+
+  it('returns a measurable value for moderate samples', () => {
+    // Sample value of 3000 => ~0.09 RMS, clearly above threshold
+    const rms = wavRms(makeWav(3000, 1000))
+    expect(rms).toBeGreaterThan(0.05)
   })
 })

@@ -45,6 +45,36 @@ export interface DictationController {
 const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n)
 
 /**
+ * Minimum RMS threshold for 16-bit PCM audio. Audio below this level is
+ * treated as silence and skipped to avoid sending blank captures to Whisper
+ * (which tends to hallucinate on silent input). The value ~0.0015 of full
+ * scale corresponds to roughly -56 dBFS — well below any speech but above
+ * the digital noise floor.
+ */
+const SILENCE_RMS_THRESHOLD = 0.0015
+
+/**
+ * Compute the RMS (root mean square) of a 16-bit PCM WAV buffer. The first
+ * 44 bytes are the standard WAV header; samples start at byte 44 and are
+ * little-endian signed 16-bit integers. Returns a value in [0, 1] where 1
+ * represents the maximum amplitude of a 16-bit signal.
+ */
+export function wavRms(wav: ArrayBuffer): number {
+  const WAV_HEADER = 44
+  const sampleBytes = wav.byteLength - WAV_HEADER
+  if (sampleBytes <= 0) return 0
+  const view = new DataView(wav)
+  const sampleCount = Math.floor(sampleBytes / 2)
+  let sumSq = 0
+  for (let i = 0; i < sampleCount; i++) {
+    const sample = view.getInt16(WAV_HEADER + i * 2, true) // little-endian
+    const norm = sample / 32768
+    sumSq += norm * norm
+  }
+  return Math.sqrt(sumSq / sampleCount)
+}
+
+/**
  * Choose the text-insertion strategy. Some web editors (notably claude.ai's
  * ProseMirror composer) silently drop a synthetic clipboard paste but accept
  * synthesized keystrokes, so when the frontmost browser's URL matches a
@@ -192,10 +222,10 @@ export function createDictationController(deps: DictationControllerDeps): Dictat
       return
     }
 
-    // Ignore empty captures (e.g. an accidental quick tap that produced no
-    // audio). A header-only WAV makes whisper.cpp error with "failed to read
-    // the frames of the audio data", so just return to idle silently.
-    if (!audio || audio.wav.byteLength <= 44) {
+    // Ignore empty or silent captures. A header-only WAV (<= 44 bytes) makes
+    // whisper.cpp error, and a near-silent buffer causes Whisper to hallucinate
+    // or return junk. In both cases, return to idle silently.
+    if (!audio || audio.wav.byteLength <= 44 || wavRms(audio.wav) < SILENCE_RMS_THRESHOLD) {
       setState('idle')
       return
     }

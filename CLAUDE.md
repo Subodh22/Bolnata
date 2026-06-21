@@ -16,6 +16,8 @@ BOL — Electron + Vite + React desktop dictation app (macOS primary).
 - `src/shared/` — shared types and constants (imported by all three)
 
 ## Conventions
-- Conventional commits
+- Conventional commits (feat:, fix:, refactor:, test:, etc.)
+- Tests live next to source files (*.test.ts)
+- Vitest for testing
 - Run tests before pushing
 - Windows need `sandbox: false` for contextBridge
